@@ -172,7 +172,7 @@ struct Knob : juce::Component, juce::DragAndDropTarget
     }
 
     // Effects are shared by all notes, so only LFOs and macros can move them.
-    bool accepts (int s) const { return index < gremlin::fxStart || s <= gremlin::srcLfo4 || (s >= gremlin::srcMacro1 && s <= gremlin::srcMacro4); }
+    bool accepts (int s) const { return index < gremlin::fxStart || s <= gremlin::srcLfo4 || (s >= gremlin::srcMacro1 && s <= gremlin::srcMacro4) || s == gremlin::srcRandom || s == gremlin::srcKey; }
     bool isInterestedInDragSource (const SourceDetails& d) override
     {
         if (! canModulate (index) || ! d.description.toString().startsWith ("mod:")) return false;

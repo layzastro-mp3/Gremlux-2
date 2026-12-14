@@ -83,35 +83,38 @@ struct OscPanel : Page, juce::FileDragAndDropTarget
     OscPanel (GremlinProcessor& p, int soundIndex, int oscIndex, std::function<void (int, int)> openWave)
         : Page (p), sound (soundIndex), osc (oscIndex), base (soundStart (soundIndex)), k (oscKeys (oscIndex)), edit (std::move (openWave))
     {
-        toggle (base + k.on, osc == 0 ? "OSC A" : "OSC B", 6, 5, 76);
-        choice (base + k.mode, 84, 5, 104);
-        table = choice (base + k.table, 192, 5, 160);
-        load = button ("Load audio...", 192, 5, 160, [this]
+        toggle (base + k.on, osc == 0 ? "OSC A" : "OSC B", 6, 6, 80);
+        table = choice (base + k.table, 92, 6, 240);
+        load = button ("Load audio...", 92, 6, 240, [this]
         {
             choose ("Samples", "*.wav;*.aif;*.aiff;*.flac;*.ogg", false, [this] (juce::File f) { use (f); });
         });
-        previous = button ("<", 356, 5, 24, [this] { step (-1); });
-        next = button (">", 382, 5, 24, [this] { step (1); });
-        pencil = button (juce::String::charToString (0x270e), 374, 36, 28, [this] { edit (sound, osc); });
+        previous = button ("<", 338, 6, 24, [this] { step (-1); });
+        next = button (">", 364, 6, 24, [this] { step (1); });
 
-        const int y1 = 146, y2 = 226, w = 66;
+        const int pitch[] = { k.oct, k.semi, k.fine, k.tune };
+        const char* names[] = { "Oct", "Semi", "Fine", "Coarse" };
+        for (int i = 0; i < 4; ++i) knob (base + pitch[i], names[i], 14 + i * 94, 32, 88, 68);
+
+        choice (base + k.mode, 8, 104, 150);
+        warpType = choice (base + k.warpType, 238, 104, 150);
+        loop = toggle (base + k.loop, "Loop", 310, 104, 76);
+        pencil = button (juce::String::charToString (0x270e), 356, 134, 28, [this] { edit (sound, osc); });
+
+        const int y1 = 240, y2 = 320, w = 76;
         knob (base + k.unison, "Unison", 8, y1, w);
         knob (base + k.detune, "Detune", 8 + w, y1, w);
         knob (base + k.blend, "Blend", 8 + 2 * w, y1, w);
         phase = knob (base + k.phase, "Phase", 8 + 3 * w, y1, w);
         random = knob (base + k.rand, "Rand", 8 + 4 * w, y1, w);
-        knob (base + k.tune, "Tune", 8 + 5 * w, y1, w);
         grain = knob (base + k.grain, "Size", 8 + 3 * w, y1, w);
         density = knob (base + k.density, "Density", 8 + 4 * w, y1, w);
 
         position = knob (base + k.pos, "Wave", 8, y2, w);
         warp = knob (base + k.warp, "Warp", 8 + w, y2, w);
         spray = knob (base + k.spray, "Spray", 8 + w, y2, w);
-        warpType = choice (base + k.warpType, 8 + 2 * w + 2, y2 + 28, w + 8);
-        loop = toggle (base + k.loop, "Loop", 8 + 2 * w + 8, y2 + 28, w);
-        knob (base + k.fine, "Fine", 8 + 3 * w + 10, y2, w);
-        knob (base + k.pan, "Pan", 8 + 4 * w + 6, y2, w);
-        knob (base + k.level, "Level", 8 + 5 * w, y2, w);
+        knob (base + k.pan, "Pan", 8 + 3 * w, y2, w);
+        knob (base + k.level, "Level", 8 + 4 * w, y2, w);
         update();
     }
 
@@ -153,7 +156,7 @@ struct OscPanel : Page, juce::FileDragAndDropTarget
     {
         g.setColour (panel);
         g.fillRoundedRectangle (getLocalBounds().toFloat(), 8);
-        const juce::Rectangle<float> screen (8, 32, 396, 110);
+        const juce::Rectangle<float> screen (8, 130, 380, 106);
         g.setColour (deep);
         g.fillRoundedRectangle (screen, 6);
         const auto bank = processor.bank();
@@ -177,7 +180,7 @@ struct OscPanel : Page, juce::FileDragAndDropTarget
                     const size_t a = (size_t) x * s->data.size() / (size_t) w, b = std::max (a + 1, (size_t) (x + 1) * s->data.size() / (size_t) w);
                     float peak = 0;
                     for (size_t i = a; i < b && i < s->data.size(); i += 1 + (b - a) / 64) peak = std::max (peak, std::abs (s->data[i]));
-                    g.drawVerticalLine ((int) screen.getX() + x, screen.getCentreY() - peak * 50, screen.getCentreY() + peak * 50 + 1);
+                    g.drawVerticalLine ((int) screen.getX() + x, screen.getCentreY() - peak * 48, screen.getCentreY() + peak * 48 + 1);
                 }
                 g.setColour (white);
                 g.drawVerticalLine ((int) (screen.getX() + screen.getWidth() * processor.getParam (base + k.pos)), screen.getY(), screen.getBottom());
@@ -185,7 +188,7 @@ struct OscPanel : Page, juce::FileDragAndDropTarget
             }
         }
     }
-    void refresh() override { if (shownMode != mode()) update(); repaint (0, 30, getWidth(), 115); }
+    void refresh() override { if (shownMode != mode()) update(); repaint (0, 128, getWidth(), 110); }
 
     int sound, osc, base, shownMode = -1;
     const OscKeys& k;
@@ -200,15 +203,15 @@ struct NoisePanel : Page, juce::FileDragAndDropTarget
 {
     NoisePanel (GremlinProcessor& p, int soundIndex) : Page (p), sound (soundIndex), base (soundStart (soundIndex))
     {
-        choice (base + sNoiseType, 10, 26, 176);
-        knob (base + sNoise, "Level", 66, 54);
-        load = button ("Load noise...", 30, 136, 136, [this]
+        choice (base + sNoiseType, 8, 28, 134);
+        knob (base + sNoise, "Level", 40, 60, 70, 82);
+        load = button ("Load noise...", 14, 148, 122, [this]
         {
             choose ("Samples", "*.wav;*.aif;*.aiff;*.flac;*.ogg", false, [this] (juce::File f) { use (f); });
         });
-        knob (base + sFm, "FM", 30, 178);
-        knob (base + sRatio, "Ratio", 104, 178);
-        choice (base + sFmSource, 30, 260, 136);
+        knob (base + sFm, "FM to A", 40, 202, 70, 78);
+        knob (base + sRatio, "FM Ratio", 40, 284, 70, 78);
+        choice (base + sFmSource, 8, 368, 134);
     }
     void use (const juce::File& f)
     {
@@ -228,12 +231,12 @@ struct NoisePanel : Page, juce::FileDragAndDropTarget
             const auto& s = bank->samples[(size_t) processor.getParam (base + sNoiseSample)];
             g.setColour (white);
             g.setFont (font (11.0f, false));
-            g.drawText (s == nullptr ? juce::String ("or drop a file here") : juce::String (s->name), 8, 158, 180, 16, juce::Justification::centred);
+            g.drawText (s == nullptr ? juce::String ("or drop a file") : juce::String (s->name), 6, 172, 138, 16, juce::Justification::centred);
         }
         g.setColour (soft);
-        g.fillRect (12, 174, 172, 1);
+        g.fillRect (12, 194, 126, 1);
     }
-    void refresh() override { load->setVisible ((int) processor.getParam (base + sNoiseType) == 4); repaint (0, 155, getWidth(), 22); }
+    void refresh() override { load->setVisible ((int) processor.getParam (base + sNoiseType) == 4); repaint (0, 170, getWidth(), 22); }
 
     int sound, base;
     juce::TextButton* load;
@@ -241,15 +244,32 @@ struct NoisePanel : Page, juce::FileDragAndDropTarget
 
 struct FilterPanel : Page
 {
-    FilterPanel (GremlinProcessor& p, int soundIndex, std::function<void (int)> openFilter) : Page (p), base (soundStart (soundIndex)), edit (std::move (openFilter))
+    FilterPanel (GremlinProcessor& p, int soundIndex, int which, std::function<void (int)> openFilter)
+        : Page (p), base (soundStart (soundIndex)), index (which), edit (std::move (openFilter))
     {
-        choice (base + sFilter, 66, 4, 112);
-        button (juce::String::charToString (0x270e), 182, 4, 28, [this] { edit (base / numSound); });
-        const int keys[] = { sCutoff, sReso, sDrive, sCrush, sPan, sLevel };
-        const char* names[] = { "Cutoff", "Reso", "Drive", "Crush", "Out Pan", "Out Level" };
-        for (int i = 0; i < 6; ++i) knob (base + keys[i], names[i], 216 + i * 49, 30, 49, 82);
+        choice (base + typeKey(), 82, 5, 124);
+        button (juce::String::charToString (0x270e), 210, 5, 28, [this] { edit (base / numSound * 2 + index); });
+        if (index == 1) toggle (base + sSeries, "Series", 242, 5, 74);
+        knob (base + cutoffKey(), "Cutoff", 8, 118, 62, 76);
+        knob (base + resoKey(), "Reso", 72, 118, 62, 76);
+        knob (base + (index == 0 ? sKey1 : sKey2), "Key Trk", 136, 118, 62, 76);
+        const int routes[2][3] = { { sF1A, sF1B, sF1N }, { sF2A, sF2B, sF2N } };
+        const char* names[] = { "A", "B", "N" };
+        for (int i = 0; i < 3; ++i)
+        {
+            auto* route = add (new juce::TextButton (names[i]), 204 + i * 36, 148, 32, 26);
+            route->setClickingTogglesState (true);
+            attachments.add (new APVTS::ButtonAttachment (p.state, paramId (base + routes[index][i]), *route));
+        }
+        auto* label = add (new juce::Label ({}, "Filters:"), 204, 128, 108, 16);
+        label->setFont (font (12.0f));
+        label->setJustificationType (juce::Justification::centred);
     }
-    juce::Rectangle<float> screen() const { return { 8, 32, 202, 82 }; }
+    ~FilterPanel() override { attachments.clear(); }
+    int typeKey() const { return index == 0 ? sFilter : sF2Type; }
+    int cutoffKey() const { return index == 0 ? sCutoff : sF2Cutoff; }
+    int resoKey() const { return index == 0 ? sReso : sF2Reso; }
+    juce::Rectangle<float> screen() const { return { 8, 32, 302, 82 }; }
 
     // Drag across the graph: left-right is cutoff, up-down is resonance.
     void mouseDown (const juce::MouseEvent& e) override { dragging = screen().contains (e.position); mouseDrag (e); }
@@ -258,15 +278,23 @@ struct FilterPanel : Page
         if (! dragging) return;
         const auto r = screen();
         const float x = juce::jlimit (0.0f, 1.0f, (e.position.x - r.getX()) / r.getWidth());
-        processor.setParam (base + sCutoff, 20.0f * std::pow (1000.0f, x));
-        processor.setParam (base + sReso, juce::jlimit (0.0f, 1.0f, 1.0f - (e.position.y - r.getY()) / r.getHeight()));
+        processor.setParam (base + cutoffKey(), 20.0f * std::pow (1000.0f, x));
+        processor.setParam (base + resoKey(), juce::jlimit (0.0f, 1.0f, 1.0f - (e.position.y - r.getY()) / r.getHeight()));
         repaint();
+    }
+
+    // Blend neighbouring bins so the low end draws as a smooth line.
+    static float magnitude (const std::vector<std::complex<float>>& d, float bin)
+    {
+        const int i = juce::jlimit (1, (int) d.size() / 2 - 1, (int) bin);
+        const float t = juce::jlimit (0.0f, 1.0f, bin - (float) i);
+        return std::abs (d[(size_t) i]) * (1.0f - t) + std::abs (d[(size_t) i + 1]) * t;
     }
 
     // Measured response: run an impulse through the real filter, then FFT it.
     void paint (juce::Graphics& g) override
     {
-        section (g, getLocalBounds(), "FILTER");
+        section (g, getLocalBounds(), index == 0 ? "FILTER 1" : "FILTER 2");
         const auto r = screen();
         g.setColour (deep);
         g.fillRoundedRectangle (r, 6);
@@ -274,59 +302,78 @@ struct FilterPanel : Page
         constexpr float sr = 48000.0f;
         const auto bank = processor.bank();
         probe.reset();
-        probe.set ((int) processor.getParam (base + sFilter), processor.getParam (base + sCutoff), processor.getParam (base + sReso), sr, *bank);
+        probe.set ((int) processor.getParam (base + typeKey()), processor.getParam (base + cutoffKey()), processor.getParam (base + resoKey()), sr, *bank);
         std::vector<std::complex<float>> d (n);
         for (int i = 0; i < n; ++i) d[(size_t) i] = probe.tick (i == 0 ? 0.25f : 0.0f) * 4.0f;
         fft (d.data(), n, false);
         juce::Path path;
-        for (int x = 0; x <= 100; ++x)
+        for (int x = 0; x <= 150; ++x)
         {
-            const float hz = 20.0f * std::pow (1000.0f, (float) x / 100.0f);
-            const float db = juce::Decibels::gainToDecibels (std::abs (d[(size_t) juce::jlimit (1, n / 2, juce::roundToInt (hz / sr * n))]), -48.0f);
-            const juce::Point<float> pt (r.getX() + r.getWidth() * (float) x / 100.0f, juce::jmap (juce::jlimit (-36.0f, 18.0f, db), -36.0f, 18.0f, r.getBottom() - 2, r.getY() + 2));
+            const float hz = 20.0f * std::pow (1000.0f, (float) x / 150.0f);
+            const float db = juce::Decibels::gainToDecibels (magnitude (d, hz / sr * n), -48.0f);
+            const juce::Point<float> pt (r.getX() + r.getWidth() * (float) x / 150.0f, juce::jmap (juce::jlimit (-36.0f, 18.0f, db), -36.0f, 18.0f, r.getBottom() - 2, r.getY() + 2));
             if (x == 0) path.startNewSubPath (pt); else path.lineTo (pt);
         }
         g.setColour (accent);
         g.strokePath (path, juce::PathStrokeType (2.0f));
         g.setColour (white);
-        const float cx = r.getX() + r.getWidth() * std::log (processor.getParam (base + sCutoff) / 20.0f) / std::log (1000.0f);
-        g.fillEllipse (juce::Rectangle<float> (8, 8).withCentre ({ cx, r.getBottom() - processor.getParam (base + sReso) * r.getHeight() }));
+        const float cx = r.getX() + r.getWidth() * std::log (processor.getParam (base + cutoffKey()) / 20.0f) / std::log (1000.0f);
+        g.fillEllipse (juce::Rectangle<float> (8, 8).withCentre ({ cx, r.getBottom() - processor.getParam (base + resoKey()) * r.getHeight() }));
     }
     void refresh() override { repaint (screen().toNearestInt()); }
 
-    int base;
+    int base, index;
     bool dragging = false;
     std::function<void (int)> edit;
     Filter probe;
+    juce::OwnedArray<APVTS::ButtonAttachment> attachments;
 };
 
+// Amp envelope and output, envelope 2, and the less used pitch and send knobs.
 struct EnvPanel : Page
 {
     EnvPanel (GremlinProcessor& p, int soundIndex) : Page (p), base (soundStart (soundIndex))
     {
-        const int keys[] = { sAttack, sDecay, sSustain, sRelease };
-        for (int i = 0; i < 4; ++i) basic.add (knob (base + keys[i], soundDefs()[(size_t) keys[i]].name, 210 + i * 70, 30, 70, 82));
+        const int keys[] = { sAttack, sDecay, sSustain, sRelease }, out[] = { sDrive, sCrush, sPan, sLevel };
+        const char* outNames[] = { "Drive", "Crush", "Out Pan", "Out Level" };
+        const char* adsr[] = { "Attack", "Decay", "Sustain", "Release" };
+        for (int i = 0; i < 4; ++i)
+        {
+            pages[0].add (knob (base + keys[i], adsr[i], 10 + i * 94, 104, 90, 76));
+            pages[0].add (knob (base + out[i], outNames[i], 10 + i * 94, 180, 90, 76));
+            pages[1].add (knob (globalStart + gEnvA + i, adsr[i], 10 + i * 94, 104, 90, 76));
+        }
+        auto* chip = add (new SourceChip (srcEnv2), 130, 196, 130, 26);
+        pages[1].add (chip);
         const int extra[] = { sPitchEnv, sPitchDecay, sSendDelay, sSendReverb };
-        for (int i = 0; i < 4; ++i) more.add (knob (base + extra[i], soundDefs()[(size_t) extra[i]].name, 210 + i * 62, 30, 62, 82));
-        more.add (choice (base + sChoke, 456, 72, 50));
-        toggleButton = button ("More", 430, 4, 76, [this] { showMore = ! showMore; update(); });
-        update();
+        for (int i = 0; i < 4; ++i) pages[2].add (knob (base + extra[i], soundDefs()[(size_t) extra[i]].name, 10 + i * 94, 70, 90, 80));
+        auto* label = add (new juce::Label ({}, "Choke group"), 100, 176, 100, 22);
+        pages[2].add (label);
+        pages[2].add (choice (base + sChoke, 204, 176, 70));
+        const char* tabs[] = { "Amp", "Env 2", "More" };
+        for (int i = 0; i < 3; ++i) buttons.add (button (tabs[i], 214 + i * 60, 4, 56, [this, i] { show (i); }));
+        show (0);
     }
-    void update()
+    void show (int which)
     {
-        for (auto* c : basic) c->setVisible (! showMore);
-        for (auto* c : more) c->setVisible (showMore);
-        toggleButton->setButtonText (showMore ? "Back" : "More");
+        tab = which;
+        for (int i = 0; i < 3; ++i)
+        {
+            for (auto* c : pages[i]) c->setVisible (i == which);
+            buttons[i]->setToggleState (i == which, juce::dontSendNotification);
+        }
         repaint();
     }
     void paint (juce::Graphics& g) override
     {
         section (g, getLocalBounds(), "ENVELOPE");
-        const juce::Rectangle<float> r (8, 32, 196, 82);
+        if (tab == 2) return;
+        const juce::Rectangle<float> r (8, 30, 380, 70);
         g.setColour (deep);
         g.fillRoundedRectangle (r, 6);
-        const float a = std::sqrt (processor.getParam (base + sAttack)), d = std::sqrt (processor.getParam (base + sDecay)),
-                    s = processor.getParam (base + sSustain), rel = std::sqrt (processor.getParam (base + sRelease)), hold = 0.6f;
+        const int first = tab == 0 ? base + sAttack : globalStart + gEnvA;
+        const float a = std::sqrt (processor.getParam (first)), d = std::sqrt (processor.getParam (first + (tab == 0 ? sDecay - sAttack : 1))),
+                    s = processor.getParam (first + (tab == 0 ? sSustain - sAttack : 2)), rel = std::sqrt (processor.getParam (first + (tab == 0 ? sRelease - sAttack : 3))), hold = 0.6f;
         const float scale = (r.getWidth() - 8) / (a + d + hold + rel), bottom = r.getBottom() - 4, top = r.getY() + 4;
         const float sy = bottom - s * (bottom - top);
         juce::Path p;
@@ -338,31 +385,24 @@ struct EnvPanel : Page
         p.quadraticTo (x + rel * scale * 0.2f, bottom, x + rel * scale, bottom);
         g.setColour (accent);
         g.strokePath (p, juce::PathStrokeType (2.0f));
-        if (showMore)
-        {
-            g.setColour (white);
-            g.setFont (font (12.0f));
-            g.drawText ("Choke", 456, 52, 50, 16, juce::Justification::centred);
-        }
     }
-    void refresh() override { repaint (8, 32, 196, 82); }
+    void refresh() override { repaint (8, 30, 380, 70); }
 
-    int base;
-    bool showMore = false;
-    juce::Array<juce::Component*> basic, more;
-    juce::TextButton* toggleButton;
+    int base, tab = 0;
+    juce::Array<juce::Component*> pages[3];
+    juce::Array<juce::TextButton*> buttons;
 };
 
-// Everything that makes one sound, laid out on 1036 x 440.
+// Oscillators, noise and filters for one sound, laid out on 1280 x 400.
 struct SoundView : Page
 {
     SoundView (GremlinProcessor& p, int soundIndex, std::function<void (int, int)> openWave, std::function<void (int)> openFilter) : Page (p)
     {
-        parts.add (add (new OscPanel (p, soundIndex, 0, openWave), 4, 2, 412, 310));
-        parts.add (add (new OscPanel (p, soundIndex, 1, openWave), 420, 2, 412, 310));
-        parts.add (add (new NoisePanel (p, soundIndex), 836, 2, 196, 310));
-        parts.add (add (new FilterPanel (p, soundIndex, openFilter), 4, 318, 512, 118));
-        parts.add (add (new EnvPanel (p, soundIndex), 520, 318, 512, 118));
+        parts.add (add (new OscPanel (p, soundIndex, 0, openWave), 4, 0, 396, 400));
+        parts.add (add (new OscPanel (p, soundIndex, 1, openWave), 404, 0, 396, 400));
+        parts.add (add (new NoisePanel (p, soundIndex), 804, 0, 150, 400));
+        parts.add (add (new FilterPanel (p, soundIndex, 0, openFilter), 958, 0, 318, 198));
+        parts.add (add (new FilterPanel (p, soundIndex, 1, openFilter), 958, 202, 318, 198));
     }
     void refresh() override { for (auto* c : parts) c->refresh(); }
     juce::Array<Page*> parts;
@@ -427,61 +467,159 @@ struct DrumsPage : Page
         processor.selectedPad = n;
         view = std::make_unique<SoundView> (processor, n + 1, openWave, openFilter);
         addAndMakeVisible (*view);
-        view->setTransform (juce::AffineTransform::scale (0.793f).translated (213, 2));
-        view->setBounds (0, 0, 1036, 440);
+        view->setTransform (juce::AffineTransform::scale (0.838f).translated (206, 0));
+        view->setBounds (0, 0, 1276, 400);
+        if (onSelect) onSelect (n + 1);
         repaint();
     }
     void refresh() override { if (view != nullptr) view->refresh(); }
     void paint (juce::Graphics& g) override
     {
-        section (g, { 4, 2, 208, 434 }, "PADS  (Mode: Drums)");
+        section (g, { 4, 0, 208, 400 }, "PADS  (Mode: Drums)");
         g.setColour (white);
         g.setFont (font (13.0f));
-        g.drawText ("Editing pad " + juce::String (processor.selectedPad.load() + 1), 214, 356, 300, 20, juce::Justification::centredLeft);
+        g.drawText ("Editing pad " + juce::String (processor.selectedPad.load() + 1) + "  (envelope is below)", 214, 344, 400, 20, juce::Justification::centredLeft);
         g.setFont (font (12.0f, false));
         g.drawFittedText ("Hold in the piano roll to glitch the kit:\nC2 Stutter\nC#2 Melt\nD2 Shred\nD#2 Freeze\nE2 Robot\nF2 Monster",
-                          12, 280, 192, 150, juce::Justification::topLeft, 7);
+                          12, 276, 192, 122, juce::Justification::topLeft, 7);
     }
 
     std::function<void (int, int)> openWave;
     std::function<void (int)> openFilter;
+    std::function<void (int)> onSelect;
     juce::OwnedArray<Pad> pads;
     std::unique_ptr<SoundView> view;
 };
 
+// The effect chain: add, remove, and drag cards into any order. Sound runs left to right, top to bottom.
 struct FxPage : Page
 {
-    explicit FxPage (GremlinProcessor& p) : Page (p)
+    static constexpr int cardW = 314, cardH = 132;
+
+    struct Card : Page, juce::DragAndDropTarget
     {
-        const int starts[] = { xDistOn, xCrushOn, xRobotOn, xStutOn, xShredOn, xMeltOn, xOttOn, xChorOn, xMonOn, xDelOn, xFrzOn, xRevOn, numFx };
-        const char* titles[] = { "Distortion", "Bitcrush", "Robot Throat", "Stutter", "Shred", "Melt", "OTT", "Chorus", "Feedback Monster", "Delay", "Spectral Freeze", "Reverb" };
-        for (int e = 0; e < 12; ++e)
+        Card (FxPage& o, int effect, int position) : Page (o.processor), owner (o), kind (effect), place (position)
         {
-            const int x = 4 + (e % 4) * 259, y = 2 + (e / 4) * 145;
-            toggle (fxStart + starts[e], titles[e], x + 6, y + 6, 200);
-            const int count = starts[e + 1] - starts[e] - 1;
-            const int w = count > 3 ? 62 : 80;
+            const auto& info = fxInfo()[(size_t) kind];
+            toggle (fxStart + info.on, info.name, 4, 4, 196);
+            button ("<", 224, 4, 24, [this] { owner.move (place, place - 1); });
+            button (">", 252, 4, 24, [this] { owner.move (place, place + 1); });
+            button ("X", 282, 4, 24, [this] { owner.remove (place); });
             int column = 0;
-            for (int i = starts[e] + 1; i < starts[e + 1]; ++i, ++column)
+            for (int i : info.knobs)
             {
+                if (i < 0) continue;
                 const auto& d = fxDefs()[(size_t) i];
-                const int cx = x + 3 + column * (count > 3 ? 62 : 82);
-                if (choicesFor (d.id).isEmpty())
-                    knob (fxStart + i, d.name, cx, y + 40, w, 90);
+                const int x = 6 + column++ * 76;
+                if (d.kind == 2) toggle (fxStart + i, d.name, x, 66, 76);
+                else if (choicesFor (d.id).isEmpty()) knob (fxStart + i, d.name, x, 36, 74, 90);
                 else
                 {
-                    auto* name = add (new juce::Label ({}, d.name), cx, y + 40, w, 15);
+                    auto* name = add (new juce::Label ({}, d.name), x, 38, 74, 16);
                     name->setFont (font (12.0f));
                     name->setJustificationType (juce::Justification::centred);
-                    choice (fxStart + i, cx + 2, y + 66, w - 4);
+                    choice (fxStart + i, x + 2, 66, 70);
                 }
             }
+            setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+            for (auto* c : owned) c->setMouseCursor (juce::MouseCursor::NormalCursor);
         }
-    }
-    void paint (juce::Graphics& g) override
+        void paint (juce::Graphics& g) override
+        {
+            section (g, getLocalBounds(), {});
+            if (hovering) { g.setColour (white); g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (1), 8, 2); }
+        }
+        void mouseDrag (const juce::MouseEvent&) override
+        {
+            if (auto* c = juce::DragAndDropContainer::findParentDragContainerFor (this))
+                if (! c->isDragAndDropActive()) c->startDragging ("fx:" + juce::String (place), this);
+        }
+        bool isInterestedInDragSource (const SourceDetails& d) override { return d.description.toString().startsWith ("fx:"); }
+        void itemDragEnter (const SourceDetails&) override { hovering = true; repaint(); }
+        void itemDragExit (const SourceDetails&) override { hovering = false; repaint(); }
+        void itemDropped (const SourceDetails& d) override
+        {
+            hovering = false;
+            owner.move (d.description.toString().substring (3).getIntValue(), place);
+        }
+        FxPage& owner;
+        int kind, place;
+        bool hovering = false;
+    };
+
+    explicit FxPage (GremlinProcessor& p) : Page (p)
     {
-        for (int e = 0; e < 12; ++e) section (g, { 4 + (e % 4) * 259, 2 + (e / 4) * 145, 254, 140 }, {});
+        view.setViewedComponent (&canvas, false);
+        view.setScrollBarsShown (true, false);
+        addAndMakeVisible (view);
+        view.setBounds (4, 0, 1276, 400);
+        addButton.onClick = [this] { menu(); };
+        rebuild();
     }
+
+    std::vector<int> list() const
+    {
+        ParamValues v;
+        for (int i = 0; i < numFx; ++i) v[fxStart + i] = processor.getParam (fxStart + i);
+        return GremlinProcessor::shownRack (v, *processor.bank());
+    }
+    // These only change the data; the timer redraws afterwards, so a card never deletes itself mid-click.
+    void store (const std::vector<int>& rack) { processor.editBank ([&] (Bank& b) { b.rack = rack; }); }
+    void move (int from, int to)
+    {
+        auto rack = list();
+        if (from < 0 || to < 0 || from >= (int) rack.size() || to >= (int) rack.size() || from == to) return;
+        const int kind = rack[(size_t) from];
+        rack.erase (rack.begin() + from);
+        rack.insert (rack.begin() + to, kind);
+        store (rack);
+    }
+    void remove (int at)
+    {
+        auto rack = list();
+        if (at < 0 || at >= (int) rack.size()) return;
+        processor.setParam (fxStart + fxInfo()[(size_t) rack[(size_t) at]].on, 0);
+        rack.erase (rack.begin() + at);
+        store (rack);
+    }
+    void menu()
+    {
+        juce::PopupMenu m;
+        const auto rack = list();
+        juce::Component::SafePointer<FxPage> safe (this);
+        for (int k = 0; k < numKinds; ++k)
+            m.addItem (fxInfo()[(size_t) k].name, std::find (rack.begin(), rack.end(), k) == rack.end(), false, [safe, k]
+            {
+                if (safe == nullptr) return;
+                auto r = safe->list();
+                r.push_back (k);
+                safe->store (r);
+                safe->processor.setParam (fxStart + fxInfo()[(size_t) k].on, 1);
+            });
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&addButton));
+    }
+    void rebuild()
+    {
+        shown = list();
+        cards.clear();
+        const int count = (int) shown.size();
+        canvas.setSize (1262, (count / 4 + 1) * (cardH + 4));
+        for (int i = 0; i < count; ++i)
+        {
+            auto* c = cards.add (new Card (*this, shown[(size_t) i], i));
+            canvas.addAndMakeVisible (c);
+            c->setBounds ((i % 4) * (cardW + 2), (i / 4) * (cardH + 4), cardW, cardH);
+        }
+        canvas.addAndMakeVisible (addButton);
+        addButton.setBounds ((count % 4) * (cardW + 2) + 60, (count / 4) * (cardH + 4) + 46, 190, 40);
+    }
+    void refresh() override { if (shown != list()) rebuild(); }
+
+    juce::Viewport view;
+    juce::Component canvas;
+    juce::TextButton addButton { "+  Add FX" };
+    juce::OwnedArray<Card> cards;
+    std::vector<int> shown;
 };
 
 struct ModPage : Page
@@ -491,7 +629,7 @@ struct ModPage : Page
         view.setViewedComponent (&list, false);
         view.setScrollBarsShown (true, false);
         addAndMakeVisible (view);
-        view.setBounds (10, 34, 1020, 396);
+        view.setBounds (14, 34, 1250, 356);
     }
     void rebuild()
     {
@@ -526,7 +664,7 @@ struct ModPage : Page
     }
     void paint (juce::Graphics& g) override
     {
-        section (g, { 4, 2, 1032, 434 }, "MODULATION  (depth in %)");
+        section (g, { 4, 0, 1272, 398 }, "MODULATION  (depth in %)");
         if (count == 0)
         {
             g.setColour (white);
@@ -547,10 +685,12 @@ struct Popup : Page
     Popup (GremlinProcessor& p, juce::Rectangle<int> boxArea, juce::String heading) : Page (p), box (boxArea), title (std::move (heading))
     {
         button ("X", box.getRight() - 32, box.getY() + 6, 24, [this] { if (close) close(); });
+        setPaintingIsUnclipped (true);
     }
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (deep.withAlpha (0.75f));
+        g.setColour (deep.withAlpha (0.75f));
+        g.fillRect (-dim, 0, getWidth() + 2 * dim, getHeight());
         section (g, box, title);
         g.setColour (soft);
         g.drawRoundedRectangle (box.toFloat(), 8, 2);
@@ -558,6 +698,7 @@ struct Popup : Page
     void mouseDown (const juce::MouseEvent& e) override { if (! box.contains (e.getPosition()) && close) close(); }
     juce::Rectangle<int> box;
     juce::String title;
+    int dim = 0;
     std::function<void()> close;
 };
 
@@ -754,14 +895,14 @@ struct WaveEditor : Popup
 
 struct FilterEditor : Popup
 {
-    FilterEditor (GremlinProcessor& p, int sound) : Popup (p, { 220, 30, 600, 370 }, "FILTER SHAPE"), base (soundStart (sound))
+    FilterEditor (GremlinProcessor& p, int which) : Popup (p, { 220, 30, 600, 370 }, "FILTER SHAPE"), base (soundStart (which / 2)), key (which % 2 == 0 ? sFilter : sF2Type)
     {
-        const int type = (int) processor.getParam (base + sFilter);
+        const int type = (int) processor.getParam (base + key);
         slot = type >= fUser1 ? type - fUser1 : 0;
-        processor.setParam (base + sFilter, (float) (fUser1 + slot));
+        processor.setParam (base + key, (float) (fUser1 + slot));
         for (int i = 0; i < numUserFilters; ++i) slots.addItem ("User " + juce::String (i + 1), i + 1);
         slots.setSelectedId (slot + 1, juce::dontSendNotification);
-        slots.onChange = [this] { slot = juce::jmax (0, slots.getSelectedId() - 1); processor.setParam (base + sFilter, (float) (fUser1 + slot)); nodesValid = false; repaint(); };
+        slots.onChange = [this] { slot = juce::jmax (0, slots.getSelectedId() - 1); processor.setParam (base + key, (float) (fUser1 + slot)); nodesValid = false; repaint(); };
         addAndMakeVisible (slots);
         addAndMakeVisible (curve);
         slots.setBounds (660, 38, 110, 22);
@@ -833,7 +974,7 @@ struct FilterEditor : Popup
         g.drawText ("Draw which frequencies pass. The middle is the Cutoff.", 232, 334, 576, 18, juce::Justification::centredLeft);
     }
 
-    int base, slot = 0, seen = -1;
+    int base, key, slot = 0, seen = -1;
     juce::ComboBox slots;
     CurveEditor curve;
     Points nodes;

@@ -75,6 +75,20 @@ inline const std::vector<const char*>& factoryNames()
     return n;
 }
 
+struct Info { const char* category; const char* description; };
+inline const Info& factoryInfo (int i)
+{
+    static const Info info[] = {
+        { "Synth", "A clean starting point." }, { "Lead", "Seven-voice supersaw with OTT. Macro 1 closes the filter." },
+        { "Lead", "Glassy FM lead with delay and reverb." }, { "Bass", "Sine 808 with a pitch drop. Try Mono with glide." },
+        { "Bass", "Tempo-synced wobble through distortion." }, { "Synth", "Formant filter that talks." },
+        { "FX", "Random note jumps from a chaos LFO." }, { "Pluck", "Short metallic pluck." },
+        { "Keys", "Crunchy keys with chorus." }, { "Pad", "Slow, wide vowel pad." },
+        { "FX", "Falling zap with a pitched feedback tail." }, { "Bass", "Detuned reese. Macro 1 opens it, Macro 2 widens it." },
+        { "Drums", "Plain 16-pad kit." }, { "Drums", "The same kit, bitcrushed." }, { "Drums", "Metallic FM kit." } };
+    return info[std::clamp (i, 0, 14)];
+}
+
 inline Patch factoryPatch (int which)
 {
     Patch k;

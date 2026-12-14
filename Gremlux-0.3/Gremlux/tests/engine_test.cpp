@@ -86,11 +86,13 @@ int main()
 
     Patch dry; dry.set ("wtPos", 0.5f).set ("sustain", 1).mod (srcLfo1, "wtPos", 0.4f);
     const auto clean = play (dry, 45, 512, 3.0);
-    const int switches[] = { xDistOn, xCrushOn, xRobotOn, xStutOn, xShredOn, xMeltOn, xOttOn, xChorOn, xMonOn, xDelOn, xFrzOn, xRevOn };
+    const int switches[] = { xDistOn, xCrushOn, xRobotOn, xStutOn, xShredOn, xMeltOn, xOttOn, xChorOn, xMonOn, xDelOn, xFrzOn, xRevOn,
+                             xCompOn, xEqOn, xPhsOn, xFlgOn };
     Patch all = dry;
     for (int s : switches)
     {
         Patch k = dry; k.values[fxStart + s] = 1; all.values[fxStart + s] = 1;
+        if (s == xEqOn) { k.set ("eqLow", 9).set ("eqHigh", -9); }
         const auto o = play (k, 45, 512, 3.0);
         sane (o, fxDefs()[(size_t) s].id);
         check (diff (o, clean) > 0.01f, std::string (fxDefs()[(size_t) s].id) + " changes the sound");
@@ -159,6 +161,57 @@ int main()
             k.bank.samples[0] = sample;
             sane (play (k, 60), "noise type " + std::to_string (type));
         }
+    }
+
+    // ---- 0.4 ----
+    {
+        Patch base; base.set ("sustain", 1).set ("wtPos", 0.8f).set ("cutoff", 600);
+        const auto plain = play (base, 48);
+        auto differs = [&] (Patch k, const char* what) { const auto o = play (k, 48); sane (o, what); check (diff (o, plain) > 0.01f, std::string (what) + " changes the sound"); };
+        { Patch k = base; k.set ("f1A", 0); differs (k, "taking osc A off filter 1"); }
+        { Patch k = base; k.set ("f2A", 1).set ("cutoff2", 3000); differs (k, "filter 2 in parallel"); }
+        { Patch p = base; p.set ("f2A", 1).set ("cutoff2", 3000); Patch q = p; q.set ("series", 1);
+          check (diff (play (p, 48), play (q, 48)) > 0.01f, "series differs from parallel"); }
+        { Patch k = base; k.set ("keytrack", 1); const auto a = play (k, 72), b = play (base, 72); check (diff (a, b) > 0.01f, "filter keytracking"); }
+        for (const char* id : { "aOct", "aSemi" }) { Patch k = base; k.set (id, 1); differs (k, id); }
+        { Patch open = base; open.set ("cutoff", 18000); Patch k = open; k.mod (srcKey, "wtPos", -0.5f); const auto a = play (k, 72), b = play (open, 72); check (diff (a, b) > 0.01f, "keytrack as a mod source"); }
+
+        // rack order matters
+        Patch a = base; a.set ("distOn", 1).set ("distDrive", 0.8f).set ("delOn", 1);
+        Patch b = a; a.bank.rack = { kDist, kDelay }; b.bank.rack = { kDelay, kDist };
+        check (diff (play (a, 48), play (b, 48)) > 0.01f, "effect order changes the sound");
+
+        // scale lock: C# in C major plays C, and drums are left alone
+        check (snapToScale (61, 0, 1) != 61, "wrong notes move into the scale");
+        check (snapToScale (60, 0, 1) == 60 && snapToScale (61, 0, 0) == 61, "right notes and Off are untouched");
+        { Patch k = base; k.set ("scale", 1); check (diff (play (k, 61), play (base, snapToScale (61, 0, 1))) == 0.0f, "scale lock is applied to the synth"); }
+        { Patch k = factoryPatch (12); Patch l = k; l.set ("scale", 1); l.set ("key", 1);
+          for (int n = 0; n < numPads; ++n) check (diff (play (k, firstPadNote + n), play (l, firstPadNote + n)) == 0.0f, "scale lock leaves pad " + std::to_string (n + 1) + " alone"); }
+
+        for (int mode : { 1, 2 })
+        {
+            Patch k = base; k.set ("voiceMode", (float) mode).set ("glide", 0.2f);
+            sane (play (k, 48, 512, 1.0, 60), mode == 1 ? "mono with glide" : "legato with glide");
+            check (diff (play (k, 48, 512, 1.0, 60), play (base, 48, 512, 1.0, 60)) > 0.02f, "mono/legato differs from poly");
+        }
+    }
+
+    // Melt must not mute later notes, and nothing may keep sounding after the song stops.
+    for (const char* effect : { "meltOn", "stutOn", "freezeOn" })
+    {
+        const int index = std::string (effect) == "freezeOn" ? fxStart + xFrzOn : indexOfParam (effect);
+        check (index >= 0, std::string ("found ") + effect);
+        Patch k; k.set ("sustain", 1); k.values[index] = 1;
+        Synth sy; sy.prepare (48000);
+        std::vector<float> a (48000), b (48000);
+        auto run = [&] (int seconds) { float peak = 0; for (int t = 0; t < seconds; ++t) { sy.render (a.data(), b.data(), 48000, k.values, k.bank, 0, 140); }
+                                       for (size_t i = 24000; i < a.size(); ++i) { peak = std::max (peak, std::abs (a[i])); }
+                                       return peak; };
+        sy.noteOn (60, 1, k.values); run (2);
+        sy.transportStopped();
+        check (run (8) < 0.01f, std::string (effect) + " goes quiet after stop");
+        sy.noteOn (64, 1, k.values);
+        check (run (1) > 0.01f, std::string (effect) + " still lets the next note play");
     }
 
     Synth s; s.prepare (48000);

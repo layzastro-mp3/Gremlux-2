@@ -1,16 +1,42 @@
-# Gremlux 0.3
+# Gremlux 0.4
 
 Two-oscillator wavetable / sample / granular synth and 16-pad drum machine.
 VST3 for Windows, built by GitHub Actions.
 
 ## Updating your repo
-Upload all the files in `Source/` into your repo's `Source` folder. Commit, wait for the
-green check, download the artifact, close FL, and replace `Gremlux.vst3` in
-`C:\Program Files\Common Files\VST3`.
+Upload all the files in `Source/` into your repo's `Source` folder (there is a new one,
+`Browser.h`). Commit, wait for the green check, download the artifact, close your DAW, and
+replace `Gremlux.vst3` in `C:\Program Files\Common Files\VST3`.
 
-## Window
-Click the **GREMLUX** logo for sizes (50% to 150%) and "Make this size my default".
-The size is also remembered with each project.
+Export audio of any project you care about first. Old projects should open, but 0.4 has
+not been tried against yours.
+
+## Layout
+Top: Osc A, Osc B, Noise, two filters. Bottom: Envelope, LFOs, settings.
+Click the **GREMLUX** logo for window sizes and "Make this size my default".
+
+## Pitch
+Each oscillator has Oct, Semi, Fine and Coarse.
+
+## Filters
+A, B and N on each filter choose which of Osc A, Osc B and Noise go through it.
+**Series** (on Filter 2) sends Filter 1's output into Filter 2. **Key Trk** makes the
+cutoff follow the note.
+
+## Effects
+FX tab: **+ Add FX**. Drag a card (or use < >) to reorder; X removes it. Sound runs left to
+right, top to bottom. One of each effect.
+
+## Voices and keys
+- Poly, Mono or Legato, with Glide.
+- Key lock: pick a key and scale and wrong notes move into it. Drums are never changed.
+- Note-On Rand and Key are modulation sources, for effects too.
+
+## Presets
+Click the preset name to browse by category, search, favourite or open a file. **Save** asks
+for name, author, category and description. They are stored in
+`Documents\Gremlux\Presets\<Category>`. To add someone else's preset, put it in there.
+If typing plays notes in FL, turn off "Typing keyboard to piano".
 
 ## Sound
 - Osc A and B: Wavetable, Sample or Granular. Drop an audio file on an oscillator, or use
@@ -20,12 +46,12 @@ The size is also remembered with each project.
 - **Pencil** buttons edit the wavetable or filter shape. Drag on the filter graph too.
 
 ## LFOs
-Edit them right in the display: click to add a point, drag to move, drag a line to bend,
-double-click to delete. Choose Shape, Chaos, or Chaos Notes (for Tune at 17% depth).
+Click to add a point, drag to move, drag a line to bend, double-click to delete. Choose
+Shape, Chaos, or Chaos Notes (for pitch at 17% depth).
 Drag an LFO chip onto a knob, or right-click a knob > Modulate with.
 
 ## Drums
-Set Mode to Drums. Pads are C3 to D#4. Hold C2 Stutter, C#2 Melt, D2 Shred, D#2 Freeze,
+Set the mode to Drums. Pads are C3 to D#4. Hold C2 Stutter, C#2 Melt, D2 Shred, D#2 Freeze,
 E2 Robot, F2 Feedback Monster.
 
 ## Licence

@@ -17,7 +17,50 @@ enum Fx { xDistOn, xDistDrive, xDistType, xDistMix,
           xMonOn, xMonTime, xMonFeed, xMonShift, xMonMix,
           xDelOn, xDelTime, xDelFeed, xDelMix,
           xFrzOn, xFrzBlur, xFrzMix,
-          xRevOn, xRevSize, xRevDamp, xRevMix, numFx };
+          xRevOn, xRevSize, xRevDamp, xRevMix,
+          xCompOn, xCompThresh, xCompRatio, xCompGain,
+          xEqOn, xEqLow, xEqMid, xEqFreq, xEqHigh,
+          xPhsOn, xPhsRate, xPhsDepth, xPhsFeed, xPhsMix,
+          xFlgOn, xFlgRate, xFlgDepth, xFlgFeed, xFlgMix,
+          xRobotKey, numFx };
+
+// The effects themselves. Their position here is the default processing order.
+enum FxKind { kDist, kCrush, kRobot, kStutter, kShred, kMelt, kOtt, kComp, kEq, kChorus, kPhaser, kFlanger, kMonster, kDelay, kFreeze, kReverb, numKinds };
+struct FxInfo { const char* name; int on; std::array<int, 4> knobs; };        // -1 marks an unused knob
+inline const std::array<FxInfo, numKinds>& fxInfo()
+{
+    static const std::array<FxInfo, numKinds> info {{
+        { "Distortion", xDistOn, { xDistDrive, xDistType, xDistMix, -1 } },
+        { "Bitcrush", xCrushOn, { xCrushBits, xCrushRate, xCrushMix, -1 } },
+        { "Robot Throat", xRobotOn, { xRobotTune, xRobotFeed, xRobotMix, xRobotKey } },
+        { "Stutter", xStutOn, { xStutRate, xStutPitch, xStutMix, -1 } },
+        { "Shred", xShredOn, { xShredSize, xShredScatter, xShredMix, -1 } },
+        { "Melt", xMeltOn, { xMeltTime, xMeltDir, xMeltMix, -1 } },
+        { "OTT", xOttOn, { xOttDepth, xOttGain, -1, -1 } },
+        { "Compressor", xCompOn, { xCompThresh, xCompRatio, xCompGain, -1 } },
+        { "Equalizer", xEqOn, { xEqLow, xEqMid, xEqFreq, xEqHigh } },
+        { "Chorus", xChorOn, { xChorRate, xChorDepth, xChorMix, -1 } },
+        { "Phaser", xPhsOn, { xPhsRate, xPhsDepth, xPhsFeed, xPhsMix } },
+        { "Flanger", xFlgOn, { xFlgRate, xFlgDepth, xFlgFeed, xFlgMix } },
+        { "Feedback Monster", xMonOn, { xMonTime, xMonFeed, xMonShift, xMonMix } },
+        { "Delay", xDelOn, { xDelTime, xDelFeed, xDelMix, -1 } },
+        { "Spectral Freeze", xFrzOn, { xFrzBlur, xFrzMix, -1, -1 } },
+        { "Reverb", xRevOn, { xRevSize, xRevDamp, xRevMix, -1 } } }};
+    return info;
+}
+using FxOrder = std::array<int, numKinds>;
+// The user's chosen effects first, then everything else in the default order.
+inline FxOrder effectOrder (const std::vector<int>& rack)
+{
+    FxOrder order {};
+    std::array<bool, numKinds> used {};
+    int n = 0;
+    for (int k : rack)
+        if (k >= 0 && k < numKinds && ! used[(size_t) k]) { used[(size_t) k] = true; order[(size_t) n++] = k; }
+    for (int k = 0; k < numKinds; ++k)
+        if (! used[(size_t) k]) order[(size_t) n++] = k;
+    return order;
+}
 
 constexpr int numTriggers = 6;   // drum-mode keys: stutter, melt, shred, freeze, robot, feedback
 
@@ -38,7 +81,12 @@ inline const std::array<Def, numFx>& fxDefs()
         GRM_ON ("monOn"), { "monTime", "Time", 0, 5, 2, 0, 1 }, GRM_K ("monFeed", "Feedback", 0.6f), { "monShift", "Shift", -12, 12, 7, 0, 0 }, GRM_K ("monMix", "Mix", 0.5f),
         GRM_ON ("delOn"), { "delTime", "Time", 0, 5, 1, 0, 1 }, GRM_K ("delFeed", "Feedback", 0.35f), GRM_K ("delMix", "Mix", 0.3f),
         GRM_ON ("frzOn"), GRM_K ("frzBlur", "Shimmer", 0.6f), GRM_K ("frzMix", "Mix", 1),
-        GRM_ON ("revOn"), GRM_K ("revSize", "Size", 0.6f), GRM_K ("revDamp", "Damp", 0.4f), GRM_K ("revMix", "Mix", 0.25f) }};
+        GRM_ON ("revOn"), GRM_K ("revSize", "Size", 0.6f), GRM_K ("revDamp", "Damp", 0.4f), GRM_K ("revMix", "Mix", 0.25f),
+        GRM_ON ("compOn"), { "compThresh", "Threshold", -48, 0, -18, 0, 0 }, { "compRatio", "Ratio", 1, 20, 4, 5, 0 }, { "compGain", "Gain", 0, 24, 4, 0, 0 },
+        GRM_ON ("eqOn"), { "eqLow", "Low", -18, 18, 0, 0, 0 }, { "eqMid", "Mid", -18, 18, 0, 0, 0 }, { "eqFreq", "Mid Freq", 200, 6000, 1000, 1000, 0 }, { "eqHigh", "High", -18, 18, 0, 0, 0 },
+        GRM_ON ("phsOn"), { "phsRate", "Rate", 0.02f, 8, 0.4f, 1, 0 }, GRM_K ("phsDepth", "Depth", 0.7f), GRM_K ("phsFeed", "Feedback", 0.4f), GRM_K ("phsMix", "Mix", 0.5f),
+        GRM_ON ("flgOn"), { "flgRate", "Rate", 0.02f, 8, 0.25f, 1, 0 }, GRM_K ("flgDepth", "Depth", 0.7f), GRM_K ("flgFeed", "Feedback", 0.5f), GRM_K ("flgMix", "Mix", 0.5f),
+        { "robotKey", "Keys", 0, 1, 0, 0, 2 } }};
     return d;
 }
 #undef GRM_ON
@@ -212,6 +260,7 @@ public:
             shred[c].resize ((int) (sr * 2.0));
             melt[c].resize ((int) (sr * 6.0));
             chorus[c].resize ((int) (sr * 0.06));
+            flanger[c].resize ((int) (sr * 0.02));
             monster[c].resize ((int) (sr * 3.0));
             delay[c].resize ((int) (sr * 3.0));
             sendDelay[c].resize ((int) (sr * 3.0));
@@ -240,11 +289,27 @@ public:
         stutActive = meltActive = false;
         rng = 0x9137u;
         delayNow = monsterNow = 0;
+        for (int c = 0; c < 2; ++c)
+        {
+            flanger[c].clear(); eqLow[c] = eqHigh[c] = 0; eqMidFilter[c] = {}; phaserLast[c] = 0;
+            for (auto& s : phaser[c]) s = 0;
+        }
+        compEnv = 0; phaserPhase = flangerPhase = 0;
+        seenNotes = 0; idle = 0; armed = true;
+    }
+
+    // Playback stopped: drop anything that would otherwise loop forever.
+    void stop()
+    {
+        for (int c = 0; c < 2; ++c) { stutter[c].clear(); shred[c].clear(); melt[c].clear(); freeze[c].clear(); }
+        stutActive = meltActive = false;
+        stutCount = shredCount = meltCount = 0;
+        armed = false;           // loops wait for the next note
     }
 
     // l/r: dry mix, processed in place. dl/dr and vl/vr: what the pads send to delay and reverb.
     void process (float* l, float* r, const float* dl, const float* dr, const float* vl, const float* vr, int n,
-                  const std::array<float, numFx>& p, double bpm, int triggers)
+                  const std::array<float, numFx>& p, double bpm, int triggers, const FxOrder& order, uint64_t notes, bool sounding)
     {
         const double beat = sr * 60.0 / std::max (20.0, bpm);
         auto on = [&] (int param, int trigger) { return p[(size_t) param] > 0.5f || (trigger >= 0 && (triggers & (1 << trigger))); };
@@ -254,6 +319,16 @@ public:
 
         const double delayTarget = std::min (beat * fxBeats ((int) p[xDelTime]), sr * 2.9);
         const double monsterTarget = std::min (beat * fxBeats ((int) p[xMonTime]), sr * 2.9);
+        bool newNote = notes != seenNotes;
+        seenNotes = notes;
+        if (newNote)        // loops grab the new note
+        {
+            armed = true;
+            stutCount = 0;
+            for (auto& f : freeze) { f.frozen = false; f.loud = 0; }
+        }
+        idle = sounding ? 0 : idle + n;
+
         if (delayNow <= 0) delayNow = delayTarget;
         if (monsterNow <= 0) monsterNow = monsterTarget;
 
@@ -271,6 +346,11 @@ public:
                 x[c] += d + sendReverb.tick (c, c == 0 ? vl[i] : vr[i], p[xRevSize], p[xRevDamp]);
             }
 
+            for (int kind : order)
+            switch (kind)
+            {
+            case kDist:
+            {
             if (dist)
                 for (auto& s : x)
                 {
@@ -279,7 +359,9 @@ public:
                     const float y = type == 0 ? std::tanh (s * g) : type == 1 ? std::clamp (s * g, -0.8f, 0.8f) : std::sin (s * g);
                     s += p[xDistMix] * (y * 0.8f - s);
                 }
-
+            } break;
+            case kCrush:
+            {
             if (crush)
             {
                 crushCount += 1.0f;
@@ -291,7 +373,9 @@ public:
                 }
                 for (int c = 0; c < 2; ++c) x[c] += p[xCrushMix] * (crushHeld[c] - x[c]);
             }
-
+            } break;
+            case kRobot:
+            {
             if (rob)
                 for (int c = 0; c < 2; ++c)
                 {
@@ -299,13 +383,15 @@ public:
                     robot[c].push (std::clamp (x[c] + d * p[xRobotFeed] * 0.97f, -4.0f, 4.0f));
                     x[c] += p[xRobotMix] * ((x[c] - d) * 0.6f - x[c]);
                 }
-
+            } break;
+            case kStutter:
+            {
             // Stutter: record always, and while engaged loop the slice captured at the start.
             {
                 const int length = (int) std::clamp (beat * fxBeats ((int) p[xStutRate]) * 0.5, 64.0, sr * 0.95);
                 if (stut && ! stutActive) { stutActive = true; stutCount = 0; }
                 if (! stut && stutActive) stutActive = false;
-                if (stutActive && stutCount >= length)
+                if (stutActive && stutCount >= length && idle < sr)
                 {
                     const int repeat = stutCount / length;
                     const double speed = std::exp2 (p[xStutPitch] * std::min (repeat, 8) / 12.0);
@@ -319,7 +405,9 @@ public:
                 for (int c = 0; c < 2; ++c) stutter[c].push (x[c]);
                 if (stutActive) ++stutCount;
             }
-
+            } break;
+            case kShred:
+            {
             // Shred: grains from the recent past, some reversed or an octave up.
             {
                 for (int c = 0; c < 2; ++c) shred[c].push (x[c]);
@@ -341,23 +429,32 @@ public:
                 }
                 ++shredCount;
             }
-
-            // Melt: playback speed slides away from real time, like a tape stopping or spinning up.
+            } break;
+            case kMelt:
+            {
+            // Melt: playback speed slides away from real time, then snaps back. Every new note restarts it.
             {
                 for (int c = 0; c < 2; ++c) melt[c].push (x[c]);
-                if (mlt && ! meltActive) { meltActive = true; meltCount = 0; meltLag = p[xMeltDir] > 0 ? sr * 2.0 : 1.0; }
+                if (mlt && (! meltActive || newNote)) { meltActive = true; meltCount = 0; meltLag = p[xMeltDir] > 0 ? sr * 2.0 : 1.0; }
                 if (! mlt) meltActive = false;
                 if (meltActive)
                 {
-                    const double progress = std::min (1.0, meltCount / (sr * p[xMeltTime]));
-                    const double speed = p[xMeltDir] <= 0 ? 1.0 + p[xMeltDir] * progress : 1.0 + p[xMeltDir] * progress * 1.5;
-                    meltLag = std::clamp (meltLag + 1.0 - speed, 1.0, sr * 5.9);
-                    const float fade = speed < 0.05 ? (float) (speed / 0.05) : 1.0f;
-                    for (int c = 0; c < 2; ++c) x[c] += p[xMeltMix] * (melt[c].ago (meltLag) * fade - x[c]);
-                    ++meltCount;
+                    const double length = sr * p[xMeltTime], back = std::max (0.0, (meltCount - length) / (sr * 0.15));
+                    if (back < 1.0)
+                    {
+                        const double progress = std::min (1.0, meltCount / length);
+                        const double speed = p[xMeltDir] <= 0 ? 1.0 + p[xMeltDir] * progress : 1.0 + p[xMeltDir] * progress * 1.5;
+                        meltLag = std::clamp (meltLag + 1.0 - speed, 1.0, sr * 5.9);
+                        const float fade = speed < 0.05 ? (float) (speed / 0.05) : 1.0f;
+                        const float amount = p[xMeltMix] * (float) (1.0 - back);
+                        for (int c = 0; c < 2; ++c) x[c] += amount * (melt[c].ago (meltLag) * fade - x[c]);
+                        ++meltCount;
+                    }
                 }
             }
-
+            } break;
+            case kOtt:
+            {
             if (ott)
                 for (int c = 0; c < 2; ++c)
                 {
@@ -375,7 +472,39 @@ public:
                     }
                     x[c] += p[xOttDepth] * (wet * (0.3f + 1.2f * p[xOttGain]) - x[c]);
                 }
-
+            } break;
+            case kComp:
+            {
+            if (on (xCompOn, -1))
+            {
+                const float level = std::max (std::abs (x[0]), std::abs (x[1]));
+                compEnv += (float) (1.0 - std::exp (-1.0 / (sr * (level > compEnv ? 0.004 : 0.12)))) * (level - compEnv);
+                const float db = 20.0f * std::log10 (compEnv + 1.0e-6f);
+                const float over = std::max (0.0f, db - p[xCompThresh]);
+                const float g = std::pow (10.0f, (p[xCompGain] - over * (1.0f - 1.0f / p[xCompRatio])) / 20.0f);
+                x[0] *= g; x[1] *= g;
+            }
+            } break;
+            case kEq:
+            {
+            if (on (xEqOn, -1))
+            {
+                auto gain = [&] (int param) { return std::pow (10.0f, p[(size_t) param] / 20.0f) - 1.0f; };
+                const float g = (float) std::tan (pi * std::min ((double) p[xEqFreq], sr * 0.45) / sr), k = 1.4f;
+                const float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1;
+                for (int c = 0; c < 2; ++c)
+                {
+                    eqLow[c] += (float) (1.0 - std::exp (-2.0 * pi * 200.0 / sr)) * (x[c] - eqLow[c]);
+                    eqHigh[c] += (float) (1.0 - std::exp (-2.0 * pi * 4000.0 / sr)) * (x[c] - eqHigh[c]);
+                    auto& z = eqMidFilter[c];
+                    const float v3 = x[c] - z[1], band = a1 * z[0] + a2 * v3, low = z[1] + a2 * z[0] + g * a2 * v3;
+                    z[0] = 2.0f * band - z[0]; z[1] = 2.0f * low - z[1];
+                    x[c] += gain (xEqLow) * eqLow[c] + gain (xEqHigh) * (x[c] - eqHigh[c]) + gain (xEqMid) * k * band;
+                }
+            }
+            } break;
+            case kChorus:
+            {
             if (chor)
             {
                 chorusPhase += p[xChorRate] / sr;
@@ -387,7 +516,40 @@ public:
                     x[c] += p[xChorMix] * 0.6f * chorus[c].ago (sr * (0.015 + 0.008 * p[xChorDepth] * mod));
                 }
             }
-
+            } break;
+            case kPhaser:
+            {
+            if (on (xPhsOn, -1))
+            {
+                phaserPhase += p[xPhsRate] / sr; phaserPhase -= std::floor (phaserPhase);
+                for (int c = 0; c < 2; ++c)
+                {
+                    const double sweep = 0.5 + 0.5 * p[xPhsDepth] * std::sin (2.0 * pi * (phaserPhase + c * 0.2));
+                    const double t = std::tan (pi * 200.0 * std::pow (20.0, sweep) / sr);
+                    const float a = (float) ((t - 1.0) / (t + 1.0));
+                    float y = x[c] + p[xPhsFeed] * 0.85f * phaserLast[c];
+                    for (auto& z : phaser[c]) { const float o = a * y + z; z = y - a * o; y = o; }
+                    phaserLast[c] = y;
+                    x[c] += p[xPhsMix] * (0.6f * (x[c] + y) - x[c]);
+                }
+            }
+            } break;
+            case kFlanger:
+            {
+            if (on (xFlgOn, -1))
+            {
+                flangerPhase += p[xFlgRate] / sr; flangerPhase -= std::floor (flangerPhase);
+                for (int c = 0; c < 2; ++c)
+                {
+                    const double sweep = 0.5 + 0.5 * std::sin (2.0 * pi * (flangerPhase + c * 0.25));
+                    const float d = flanger[c].ago (sr * (0.0006 + 0.006 * p[xFlgDepth] * sweep));
+                    flanger[c].push (std::clamp (x[c] + d * p[xFlgFeed] * 0.92f, -4.0f, 4.0f));
+                    x[c] += p[xFlgMix] * (0.6f * (x[c] + d) - x[c]);
+                }
+            }
+            } break;
+            case kMonster:
+            {
             // Feedback Monster: every repeat is pitch-shifted and distorted.
             for (int c = 0; c < 2; ++c)
             {
@@ -402,19 +564,29 @@ public:
                 else
                     monster[c].push (0.0f);
             }
-
+            } break;
+            case kDelay:
+            {
             for (int c = 0; c < 2; ++c)
             {
                 const float d = delay[c].ago (delayNow);
                 delay[c].push (del ? x[c] + d * p[xDelFeed] * 0.95f : 0.0f);
                 if (del) x[c] += p[xDelMix] * d;
             }
-
-            for (int c = 0; c < 2; ++c) x[c] += p[xFrzMix] * (freeze[c].tick (x[c], frz, p[xFrzBlur]) - x[c]);
-
+            } break;
+            case kFreeze:
+            {
+            for (int c = 0; c < 2; ++c) x[c] += p[xFrzMix] * (freeze[c].tick (x[c], frz && armed, p[xFrzBlur]) - x[c]);
+            } break;
+            case kReverb:
+            {
             const float wetL = rev ? reverb.tick (0, x[0], p[xRevSize], p[xRevDamp]) : 0.0f;
             const float wetR = rev ? reverb.tick (1, x[1], p[xRevSize], p[xRevDamp]) : 0.0f;
             if (rev) { x[0] += p[xRevMix] * (wetL - x[0] * 0.5f); x[1] += p[xRevMix] * (wetR - x[1] * 0.5f); }
+            } break;
+            default: break;
+            }
+            newNote = false;
 
             l[i] = std::isfinite (x[0]) ? x[0] : 0.0f;
             r[i] = std::isfinite (x[1]) ? x[1] : 0.0f;
@@ -431,6 +603,13 @@ private:
 
     static constexpr int sliceSize = 192000;
     double sr = 44100.0, chorusPhase = 0, delayNow = 0, monsterNow = 0, meltLag = 1;
+    Line flanger[2];
+    float eqLow[2] {}, eqHigh[2] {}, phaser[2][6] {}, phaserLast[2] {}, compEnv = 0;
+    std::array<float, 2> eqMidFilter[2] {};
+    double phaserPhase = 0, flangerPhase = 0;
+    uint64_t seenNotes = 0;
+    int idle = 0;
+    bool armed = true;
     Line robot[2], stutter[2], shred[2], melt[2], chorus[2], monster[2], delay[2], sendDelay[2];
     std::vector<float> slice[2] { std::vector<float> (sliceSize, 0.0f), std::vector<float> (sliceSize, 0.0f) };
     Shifter shifter[2];

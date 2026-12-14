@@ -12,17 +12,18 @@ enum Sound { sTable, sPos, sWarpType, sWarp, sTune, sUnison, sDetune, sFm, sRati
              sDrive, sCrush, sLevel, sPan, sSendDelay, sSendReverb, sChoke,
              sAOn, sAMode, sFine, sBlend, sPhase, sRand, sALevel, sAPan, sGrain, sDensity, sSpray, sSample, sLoop,
              sBOn, sBMode, sBTable, sBPos, sBWarpType, sBWarp, sBTune, sBFine, sBUnison, sBDetune, sBBlend, sBPhase, sBRand,
-             sBLevel, sBPan, sBGrain, sBDensity, sBSpray, sBSample, sBLoop, sFmSource, sNoiseType, sNoiseSample, numSound };
+             sBLevel, sBPan, sBGrain, sBDensity, sBSpray, sBSample, sBLoop, sFmSource, sNoiseType, sNoiseSample,
+             sAOct, sASemi, sBOct, sBSemi, sF1A, sF1B, sF1N, sF2Type, sF2Cutoff, sF2Reso, sF2A, sF2B, sF2N, sSeries, sKey1, sKey2, numSound };
 
 constexpr int numSampleSlots = 8;
 
 // Which parameters drive oscillator A and oscillator B.
-struct OscKeys { int on, mode, table, pos, warpType, warp, tune, fine, unison, detune, blend, phase, rand, level, pan, grain, density, spray, sample, loop; };
+struct OscKeys { int on, mode, table, pos, warpType, warp, tune, fine, unison, detune, blend, phase, rand, level, pan, grain, density, spray, sample, loop, oct, semi; };
 inline const OscKeys& oscKeys (int osc)
 {
     static const OscKeys k[2] = {
-        { sAOn, sAMode, sTable, sPos, sWarpType, sWarp, sTune, sFine, sUnison, sDetune, sBlend, sPhase, sRand, sALevel, sAPan, sGrain, sDensity, sSpray, sSample, sLoop },
-        { sBOn, sBMode, sBTable, sBPos, sBWarpType, sBWarp, sBTune, sBFine, sBUnison, sBDetune, sBBlend, sBPhase, sBRand, sBLevel, sBPan, sBGrain, sBDensity, sBSpray, sBSample, sBLoop } };
+        { sAOn, sAMode, sTable, sPos, sWarpType, sWarp, sTune, sFine, sUnison, sDetune, sBlend, sPhase, sRand, sALevel, sAPan, sGrain, sDensity, sSpray, sSample, sLoop, sAOct, sASemi },
+        { sBOn, sBMode, sBTable, sBPos, sBWarpType, sBWarp, sBTune, sBFine, sBUnison, sBDetune, sBBlend, sBPhase, sBRand, sBLevel, sBPan, sBGrain, sBDensity, sBSpray, sBSample, sBLoop, sBOct, sBSemi } };
     return k[osc];
 }
 
@@ -31,7 +32,7 @@ inline const std::array<Def, numSound>& soundDefs()
     static const std::array<Def, numSound> d {{
         { "table", "Table", 0, numTables - 1, 0, 0, 1 },  { "wtPos", "Wave", 0, 1, 0.5f, 0, 0 },
         { "warpType", "Warp Mode", 0, 5, 0, 0, 1 },       { "warp", "Warp", 0, 1, 0, 0, 0 },
-        { "tune", "Tune", -36, 36, 0, 0, 0 },             { "unison", "Unison", 1, 7, 1, 0, 1 },
+        { "tune", "Coarse", -36, 36, 0, 0, 0 },             { "unison", "Unison", 1, 7, 1, 0, 1 },
         { "detune", "Detune", 0, 1, 0.2f, 0, 0 },         { "fmAmount", "FM", 0, 1, 0, 0, 0 },
         { "fmRatio", "FM Ratio", 0.25f, 12, 2, 3, 0 },    { "noise", "Noise", 0, 1, 0, 0, 0 },
         { "filterType", "Filter", 0, 14, 0, 0, 1 },       { "cutoff", "Cutoff", 20, 20000, 12000, 1000, 0 },
@@ -52,7 +53,7 @@ inline const std::array<Def, numSound>& soundDefs()
         { "bOn", "Osc B", 0, 1, 0, 0, 2 },                { "bMode", "Mode B", 0, 2, 0, 0, 1 },
         { "bTable", "Table B", 0, numTables - 1, 0, 0, 1 }, { "bPos", "Wave B", 0, 1, 0.5f, 0, 0 },
         { "bWarpType", "Warp Mode B", 0, 5, 0, 0, 1 },    { "bWarp", "Warp B", 0, 1, 0, 0, 0 },
-        { "bTune", "Tune B", -36, 36, 0, 0, 0 },          { "bFine", "Fine B", -100, 100, 0, 0, 0 },
+        { "bTune", "Coarse B", -36, 36, 0, 0, 0 },          { "bFine", "Fine B", -100, 100, 0, 0, 0 },
         { "bUnison", "Unison B", 1, 7, 1, 0, 1 },         { "bDetune", "Detune B", 0, 1, 0.2f, 0, 0 },
         { "bBlend", "Blend B", 0, 1, 1, 0, 0 },           { "bPhase", "Phase B", 0, 1, 0, 0, 0 },
         { "bRand", "Rand B", 0, 1, 0, 0, 0 },             { "bLevel", "Level B", 0, 1, 1, 0, 0 },
@@ -60,7 +61,15 @@ inline const std::array<Def, numSound>& soundDefs()
         { "bDensity", "Density B", 0, 1, 0.4f, 0, 0 },    { "bSpray", "Spray B", 0, 1, 0.1f, 0, 0 },
         { "bSample", "Sample B", 0, numSampleSlots - 1, 1, 0, 1 }, { "bLoop", "Loop B", 0, 1, 1, 0, 2 },
         { "fmSource", "FM From", 0, 1, 0, 0, 1 },         { "noiseType", "Noise Type", 0, 4, 0, 0, 1 },
-        { "noiseSample", "Noise Sample", 0, numSampleSlots - 1, 2, 0, 1 } }};
+        { "noiseSample", "Noise Sample", 0, numSampleSlots - 1, 2, 0, 1 },
+        { "aOct", "Oct", -4, 4, 0, 0, 1 },                { "aSemi", "Semi", -12, 12, 0, 0, 1 },
+        { "bOct", "Oct B", -4, 4, 0, 0, 1 },              { "bSemi", "Semi B", -12, 12, 0, 0, 1 },
+        { "f1A", "Filter 1 A", 0, 1, 1, 0, 2 },           { "f1B", "Filter 1 B", 0, 1, 1, 0, 2 },
+        { "f1N", "Filter 1 Noise", 0, 1, 1, 0, 2 },       { "filter2Type", "Filter 2", 0, 14, 2, 0, 1 },
+        { "cutoff2", "Cutoff 2", 20, 20000, 500, 1000, 0 }, { "resonance2", "Reso 2", 0, 1, 0.15f, 0, 0 },
+        { "f2A", "Filter 2 A", 0, 1, 0, 0, 2 },           { "f2B", "Filter 2 B", 0, 1, 0, 0, 2 },
+        { "f2N", "Filter 2 Noise", 0, 1, 0, 0, 2 },       { "series", "Series", 0, 1, 0, 0, 2 },
+        { "keytrack", "Key Track", 0, 1, 0, 0, 0 },       { "keytrack2", "Key Track 2", 0, 1, 0, 0, 0 } }};
     return d;
 }
 
@@ -69,7 +78,7 @@ enum Global { gMode, gCharacter, gMaster, gMacro1, gMacro2, gMacro3, gMacro4,
               gLfo1Rate, gLfo2Rate, gLfo3Rate, gLfo4Rate, gLfo1Sync, gLfo2Sync, gLfo3Sync, gLfo4Sync,
               gLfo1Trig, gLfo2Trig, gLfo3Trig, gLfo4Trig,
               gLfo1Mode, gLfo2Mode, gLfo3Mode, gLfo4Mode, gLfo1Smooth, gLfo2Smooth, gLfo3Smooth, gLfo4Smooth,
-              gLfo1Seed, gLfo2Seed, gLfo3Seed, gLfo4Seed, numGlobal };
+              gLfo1Seed, gLfo2Seed, gLfo3Seed, gLfo4Seed, gVoiceMode, gGlide, gKey, gScale, numGlobal };
 
 inline const std::array<Def, numGlobal>& globalDefs()
 {
@@ -97,7 +106,9 @@ inline const std::array<Def, numGlobal>& globalDefs()
         { "lfo1Seed", "LFO 1 Seed", 0, 9999, 1, 0, 1 },
         { "lfo2Seed", "LFO 2 Seed", 0, 9999, 2, 0, 1 },
         { "lfo3Seed", "LFO 3 Seed", 0, 9999, 3, 0, 1 },
-        { "lfo4Seed", "LFO 4 Seed", 0, 9999, 4, 0, 1 } }};
+        { "lfo4Seed", "LFO 4 Seed", 0, 9999, 4, 0, 1 },
+        { "voiceMode", "Voices", 0, 2, 0, 0, 1 },  { "glide", "Glide", 0, 1, 0.08f, 0.15f, 0 },
+        { "key", "Key", 0, 11, 0, 0, 1 },          { "scale", "Scale", 0, 11, 0, 0, 1 } }};
     return d;
 }
 
@@ -142,13 +153,13 @@ struct ParamValues
     float operator[] (int i) const { return v[(size_t) i]; }
 };
 
-enum Source { srcLfo1, srcLfo2, srcLfo3, srcLfo4, srcEnv2, srcVelocity, srcMacro1, srcMacro2, srcMacro3, srcMacro4, srcRandom, numSources };
+enum Source { srcLfo1, srcLfo2, srcLfo3, srcLfo4, srcEnv2, srcVelocity, srcMacro1, srcMacro2, srcMacro3, srcMacro4, srcRandom, srcKey, numSources };
 inline const char* sourceName (int s)
 {
-    static const char* n[] = { "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Env 2", "Velocity", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Random" };
+    static const char* n[] = { "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Env 2", "Velocity", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Note-On Rand", "Key" };
     return n[std::clamp (s, 0, numSources - 1)];
 }
-inline bool isBipolar (int s) { return s <= srcLfo4 || s == srcRandom; }
+inline bool isBipolar (int s) { return s <= srcLfo4 || s == srcRandom || s == srcKey; }
 
 struct ModSlot { int source = 0, dest = 0; float depth = 0.5f; };
 constexpr int numLfos = 4, lfoPoints = 128, maxMods = 48;
@@ -205,6 +216,7 @@ struct Bank
     std::array<LfoShape, numLfos> lfos {};
     std::array<Points, numLfos> lfoNodes;                       // the editable points behind lfos
     std::array<std::shared_ptr<const Sample>, numSampleSlots> samples;
+    std::vector<int> rack;                                      // effect order chosen by the user
     std::vector<ModSlot> mods;
 
     void setLfo (int i, Points p)
@@ -404,6 +416,23 @@ struct Filter
     }
 };
 
+constexpr int numScales = 12;
+inline const char* scaleName (int i)
+{
+    static const char* n[] = { "Off", "Major", "Minor", "Harm. Minor", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Phryg. Dom.", "Major Pent.", "Minor Pent.", "Blues" };
+    return n[std::clamp (i, 0, numScales - 1)];
+}
+// The nearest note that belongs to the scale (downwards on a tie).
+inline int snapToScale (int note, int key, int scale)
+{
+    static constexpr int masks[] = { 0xfff, 0xab5, 0x5ad, 0x9ad, 0x6ad, 0x5ab, 0xad5, 0x6b5, 0x5b3, 0x295, 0x4a9, 0x4e9 };
+    const int mask = masks[std::clamp (scale, 0, numScales - 1)];
+    for (int d = 0; d < 12; ++d)
+        for (int n : { note - d, note + d })
+            if (mask & (1 << (((n - key) % 12 + 12) % 12))) return n;
+    return note;
+}
+
 inline const char* warpName (int i)
 {
     static const char* n[] = { "Off", "Bend", "Sync", "Mirror", "Fold", "Steps" };
@@ -443,6 +472,8 @@ public:
         for (auto& v : voices) v.reset();
         effects.reset();
         sustainDown = false;
+        stackSize = 0;
+        lastPitch = -1;
         bend = 0;
         counter = 0;
         heldTriggers = 0;
@@ -465,6 +496,30 @@ public:
         else if (mode == 2)
             sound = 1 + std::clamp (selectedPad, 0, numPads - 1);
 
+        if (mode != 1) pitch = snapToScale (pitch, (int) p[globalStart + gKey], (int) p[globalStart + gScale]);
+        ++notesStarted;
+
+        const int voiceMode = mode == 1 ? 0 : (int) p[globalStart + gVoiceMode];
+        float glideFrom = (float) pitch;
+        if (voiceMode > 0)
+        {
+            const bool overlapping = stackSize > 0;
+            push (note);
+            for (auto& v : voices)
+                if (v.active && v.mono && ! v.killed)
+                {
+                    if (voiceMode == 2 && overlapping && v.held)      // legato: slide, keep the envelope
+                    {
+                        v.note = note; v.pitch = pitch; lastPitch = pitch;
+                        return;
+                    }
+                    glideFrom = v.glidePitch;
+                    v.kill();
+                }
+            if (voiceMode == 1 && lastPitch >= 0 && ! (glideFrom < (float) pitch || glideFrom > (float) pitch)) glideFrom = (float) lastPitch;
+            lastPitch = pitch;
+        }
+
         const int choke = (int) p[soundStart (sound) + sChoke];
         if (mode == 1 && choke > 0)
             for (auto& v : voices)
@@ -483,6 +538,8 @@ public:
         v.active = true; v.killed = false;
         v.note = note; v.pitch = pitch; v.sound = sound; v.choke = choke;
         v.velocity = velocity;
+        v.mono = voiceMode > 0;
+        v.glidePitch = glideFrom;
         v.held = mode != 1;
         v.oneShot = mode == 1;
         v.ampStage = v.modStage = 1;
@@ -510,6 +567,17 @@ public:
         const int trigger = note - firstTriggerNote;
         if ((int) p[globalStart + gMode] == 1 && trigger >= 0 && trigger < numTriggers) heldTriggers &= ~(1 << trigger);
 
+        // In mono, letting go of the top note slides back to the one still held.
+        remove (note);
+        for (auto& v : voices)
+            if (v.active && v.mono && v.held && v.note == note && stackSize > 0 && ! v.killed)
+            {
+                v.note = stack[(size_t) stackSize - 1];
+                v.pitch = snapToScale (v.note, (int) p[globalStart + gKey], (int) p[globalStart + gScale]);
+                lastPitch = v.pitch;
+                return;
+            }
+
         for (auto& v : voices)
             if (v.active && v.note == note && v.held)
             {
@@ -527,7 +595,8 @@ public:
     }
 
     void setPitchBend (float semitones) { bend = semitones; }
-    void allNotesOff() { heldTriggers = 0; for (auto& v : voices) { v.held = false; v.release(); } }
+    void transportStopped() { allNotesOff(); sustainDown = false; effects.stop(); }
+    void allNotesOff() { stackSize = 0; heldTriggers = 0; for (auto& v : voices) { v.held = false; v.release(); } }
     void setSelectedPad (int pad) { selectedPad = pad; }
 
     // ppq is the song position in quarter notes at the first sample.
@@ -552,7 +621,11 @@ public:
             for (auto& v : voices)
                 if (v.active) renderVoice (v, bank, l, r, dl, dr, vl, vr, n);
 
-            effects.process (l, r, dl, dr, vl, vr, n, fxNow, bpm, heldTriggers);
+            bool sounding = false;
+            for (auto& v : voices) sounding = sounding || v.active;
+            if (fxNow[xRobotKey] > 0.5f)
+                fxNow[xRobotTune] = std::clamp (fxNow[xRobotTune] * std::exp2 ((robotPitch - 60.0f) / 12.0f), 20.0f, 4000.0f);
+            effects.process (l, r, dl, dr, vl, vr, n, fxNow, bpm, heldTriggers, effectOrder (bank.rack), notesStarted, sounding);
 
             const float master = global[gMaster], character = global[gCharacter];
             for (int i = 0; i < n; ++i)
@@ -572,6 +645,8 @@ private:
     {
         bool active = false, held = false, oneShot = false, killed = false, fresh = true;
         int note = -1, pitch = 60, sound = 0, choke = 0, ampStage = 0, modStage = 0;
+        bool mono = false;
+        float glidePitch = 60;
         float velocity = 0, env = 0, env2 = 0, random = 0, crushHeldL = 0, crushHeldR = 0, crushCount = 0;
         uint64_t age = 0, samples = 0;
         uint32_t rng = 1;
@@ -583,7 +658,7 @@ private:
         uint32_t grainRng = 1;
         std::array<float, numSound> now {};
         float pitchNow = 60, ampL = 0, ampR = 0;
-        std::array<Filter, 2> filter;
+        std::array<std::array<Filter, 2>, 2> filter;          // [filter][channel]
 
         void reset()
         {
@@ -591,7 +666,7 @@ private:
             crushHeldL = crushHeldR = crushCount = 0;
             noisePos = 0; pink[0] = pink[1] = pink[2] = 0; noiseHeld = heldCount = lastB = 0;
             for (auto& o : osc) { o.wait = 0; for (auto& g : o.grains) g.length = 0; }
-            filter[0].reset(); filter[1].reset();
+            for (auto& f : filter) for (auto& c : f) c.reset();
         }
         void release() { if (active && ampStage != 0) { ampStage = 3; modStage = 3; } }
         void kill() { killed = true; ampStage = 3; }
@@ -675,6 +750,15 @@ private:
         // Effects only see sources that are not tied to one note.
         for (int i = 0; i < numFx; ++i) fxNow[(size_t) i] = p[fxStart + i];
         std::array<float, numFx> offset {};
+        const Voice* last = nullptr;
+        for (auto& v : voices)
+            if (v.active && (last == nullptr || v.age > last->age)) last = &v;
+        if (last != nullptr)
+        {
+            src[srcRandom] = last->random;
+            src[srcKey] = std::clamp ((last->glidePitch - 60.0f) / 48.0f, -1.0f, 1.0f);
+        }
+        robotPitch = last != nullptr ? last->glidePitch : 60.0f;
         for (const auto& m : bank.mods)
             if (m.dest >= fxStart && m.dest < globalStart)
                 offset[(size_t) (m.dest - fxStart)] += m.depth * src[(size_t) m.source];
@@ -705,6 +789,7 @@ private:
         src[srcEnv2] = v.env2;
         src[srcVelocity] = v.velocity;
         src[srcRandom] = v.random;
+        src[srcKey] = std::clamp ((v.glidePitch - 60.0f) / 48.0f, -1.0f, 1.0f);
 
         std::array<float, numSound> offset {};
         for (const auto& m : bank.mods)
@@ -726,7 +811,10 @@ private:
             v.now[(size_t) i] = soundDefs()[(size_t) i].kind == 0 ? v.now[(size_t) i] + k * (t[(size_t) i] - v.now[(size_t) i]) : t[(size_t) i];
 
         const float pitchEnv = v.now[sPitchEnv] * std::exp (-(float) v.samples / (std::max (0.001f, v.now[sPitchDecay] * 0.4f) * (float) sampleRate));
-        const float target = (float) v.pitch + bend + pitchEnv;
+        const float glide = v.mono ? global[gGlide] : 0.0f;
+        v.glidePitch += glide > 0.001f ? (1.0f - std::exp (-(float) tick / (glide * 0.25f * (float) sampleRate))) * ((float) v.pitch - v.glidePitch)
+                                       : (float) v.pitch - v.glidePitch;
+        const float target = v.glidePitch + bend + pitchEnv;
         v.pitchNow = v.fresh ? target : v.pitchNow + 0.7f * (target - v.pitchNow);
         v.fresh = false;
 
@@ -734,11 +822,16 @@ private:
         v.ampL = level * std::min (1.0f, 1.0f - v.now[sPan]);
         v.ampR = level * std::min (1.0f, 1.0f + v.now[sPan]);
 
-        const int type = (int) v.now[sFilter];
-        for (auto& f : v.filter)
+        for (int n = 0; n < 2; ++n)
         {
-            if (f.type != type) f.reset();
-            f.set (type, v.now[sCutoff], v.now[sReso], (float) sampleRate, bank);
+            const int type = (int) v.now[n == 0 ? sFilter : sF2Type];
+            const float track = v.now[n == 0 ? sKey1 : sKey2] * (v.pitchNow - 60.0f) / 12.0f;
+            const float cutoff = std::clamp (v.now[n == 0 ? sCutoff : sF2Cutoff] * std::exp2 (track), 20.0f, 20000.0f);
+            for (auto& f : v.filter[(size_t) n])
+            {
+                if (f.type != type) f.reset();
+                f.set (type, cutoff, v.now[n == 0 ? sReso : sF2Reso], (float) sampleRate, bank);
+            }
         }
     }
 
@@ -783,7 +876,7 @@ private:
         s.table = &bank.table ((int) p[(size_t) k.table]);
         s.sample = bank.samples[(size_t) std::clamp ((int) p[(size_t) k.sample], 0, numSampleSlots - 1)].get();
 
-        const double note = v.pitchNow + p[(size_t) k.tune] + p[(size_t) k.fine] / 100.0f;
+        const double note = v.pitchNow + p[(size_t) k.tune] + p[(size_t) k.fine] / 100.0f + 12.0f * p[(size_t) k.oct] + p[(size_t) k.semi];
         const double freq = 440.0 * std::exp2 ((note - 69.0) / 12.0);
         float gain[7], power = 0;
         for (int u = 0; u < s.unison; ++u)
@@ -931,9 +1024,11 @@ private:
         const float drive = s[sDrive], crush = s[sCrush];
         const bool fromB = s[sFmSource] > 0.5f && s[sFm] > 0.0f;
         const auto oscA = setupOsc (v, bank, 0, false), oscB = setupOsc (v, bank, 1, fromB);
-        const double freq = 440.0 * std::exp2 ((v.pitchNow + s[sTune] - 69.0f) / 12.0);
+        const double freq = 440.0 * std::exp2 ((v.pitchNow + s[sTune] + 12.0f * s[sAOct] + s[sASemi] - 69.0f) / 12.0);
         const double modStep = std::min (freq * s[sRatio], sampleRate * 0.49) / sampleRate;
         const int noiseType = (int) s[sNoiseType];
+        const bool to1[3] = { s[sF1A] > 0.5f, s[sF1B] > 0.5f, s[sF1N] > 0.5f }, to2[3] = { s[sF2A] > 0.5f, s[sF2B] > 0.5f, s[sF2N] > 0.5f };
+        const bool use1 = to1[0] || to1[1] || to1[2], use2 = to2[0] || to2[1] || to2[2], series = s[sSeries] > 0.5f && use1;
 
         for (int i = 0; i < n; ++i)
         {
@@ -942,12 +1037,14 @@ private:
             envelope (v.env2, v.modStage, global[gEnvA], global[gEnvD], global[gEnvS], global[gEnvR]);
             if (v.oneShot && v.ampStage == 2) v.ampStage = 3;
 
-            float a = 0, b = 0, bl = 0, br = 0;
+            // Sources: 0 osc A, 1 osc B, 2 noise.
+            float src[3][2] {};
             if (oscB.active)
             {
+                float bl = 0, br = 0;
                 renderOsc (v, 1, oscB, 0.0, bl, br);
                 v.lastB = 0.5f * (bl + br);
-                a += bl * oscB.left; b += br * oscB.right;
+                src[1][0] = bl * oscB.left; src[1][1] = br * oscB.right;
             }
             if (oscA.active)
             {
@@ -955,18 +1052,28 @@ private:
                 if (s[sFm] > 0.0f) fm = 1.2 * s[sFm] * (fromB ? (double) v.lastB : std::sin (2.0 * pi * v.modPhase));
                 float al = 0, ar = 0;
                 renderOsc (v, 0, oscA, fm, al, ar);
-                a += al * oscA.left; b += ar * oscA.right;
+                src[0][0] = al * oscA.left; src[0][1] = ar * oscA.right;
             }
             v.modPhase += modStep; v.modPhase -= std::floor (v.modPhase);
 
             if (s[sNoise] > 0.0f)
-            {
-                const float noise = s[sNoise] * noiseSample (v, bank, noiseType);
-                a += noise; b += noise;
-            }
+                src[2][0] = src[2][1] = s[sNoise] * noiseSample (v, bank, noiseType);
 
-            a = v.filter[0].tick (a);
-            b = v.filter[1].tick (b);
+            float out[2];
+            for (int c = 0; c < 2; ++c)
+            {
+                float in1 = 0, in2 = 0, dry = 0;
+                for (int k = 0; k < 3; ++k)
+                {
+                    if (to1[k]) in1 += src[k][c];
+                    if (to2[k] && ! (series && to1[k])) in2 += src[k][c];
+                    if (! to1[k] && ! to2[k]) dry += src[k][c];
+                }
+                const float y1 = use1 ? v.filter[0][(size_t) c].tick (in1) : 0.0f;
+                if (series && use2) out[c] = dry + v.filter[1][(size_t) c].tick (y1 + in2);
+                else out[c] = dry + y1 + (use2 ? v.filter[1][(size_t) c].tick (in2) : 0.0f);
+            }
+            float a = out[0], b = out[1];
 
             if (drive > 0.0f)
             {
@@ -1006,7 +1113,22 @@ private:
     double sampleRate = 44100.0;
     float bend = 0;
     bool sustainDown = false;
-    int selectedPad = 0, heldTriggers = 0;
+    int selectedPad = 0, heldTriggers = 0, lastPitch = -1, stackSize = 0;
+    uint64_t notesStarted = 0;
+    float robotPitch = 60.0f;
+    std::array<int, 32> stack {};
+    void remove (int note)
+    {
+        int n = 0;
+        for (int i = 0; i < stackSize; ++i)
+            if (stack[(size_t) i] != note) stack[(size_t) n++] = stack[(size_t) i];
+        stackSize = n;
+    }
+    void push (int note)
+    {
+        remove (note);
+        if (stackSize < (int) stack.size()) stack[(size_t) stackSize++] = note;
+    }
     uint64_t counter = 0, noteCounter = 0;
 };
 } // namespace gremlin

@@ -9,9 +9,12 @@ inline juce::StringArray choicesFor (std::string id)
 {
     if (id.size() > 1 && id[0] == 'p' && id.find ('_') != std::string::npos) id = id.substr (id.find ('_') + 1);   // pad copies
     juce::StringArray s;
-    if (id == "table" || id == "bTable")            for (int i = 0; i < gremlin::numTables; ++i) s.add (gremlin::tableName (i));
+    if (id == "voiceMode")          s = { "Poly", "Mono", "Legato" };
+    else if (id == "key")         s = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    else if (id == "scale")       for (int i = 0; i < gremlin::numScales; ++i) s.add (gremlin::scaleName (i));
+    else if (id == "table" || id == "bTable")            for (int i = 0; i < gremlin::numTables; ++i) s.add (gremlin::tableName (i));
     else if (id == "warpType" || id == "bWarpType") for (int i = 0; i < 6; ++i) s.add (gremlin::warpName (i));
-    else if (id == "filterType")  for (int i = 0; i < gremlin::numFilterTypes; ++i) s.add (gremlin::filterName (i));
+    else if (id == "filterType" || id == "filter2Type")  for (int i = 0; i < gremlin::numFilterTypes; ++i) s.add (gremlin::filterName (i));
     else if (id == "choke")       s = { "None", "1", "2", "3", "4" };
     else if (id == "mode")        s = { "Synth", "Drums", "Pad on keys" };
     else if (id == "aMode" || id == "bMode") s = { "Wavetable", "Sample", "Granular" };
@@ -71,7 +74,7 @@ public:
     }
 
     // ---- audio ----
-    void prepareToPlay (double sampleRate, int) override { synth.prepare (sampleRate); freePpq = 0.0; }
+    void prepareToPlay (double sampleRate, int) override { synth.prepare (sampleRate); freePpq = 0.0; wasPlaying = false; }
     void releaseResources() override {}
     void reset() override { synth.reset(); }
     bool isBusesLayoutSupported (const BusesLayout& l) const override { return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo(); }
@@ -91,14 +94,19 @@ public:
         synth.setSelectedPad (selectedPad.load());
 
         double bpm = 120.0, ppq = freePpq;
+        bool playing = false;
         if (auto* host = getPlayHead())
             if (auto position = host->getPosition())
             {
                 if (auto hostBpm = position->getBpm()) bpm = *hostBpm;
                 // While the song plays, Chaos and synced LFOs follow the song position so exports match.
-                if (position->getIsPlaying())
+                playing = position->getIsPlaying();
+                if (playing)
                     if (auto hostPpq = position->getPpqPosition()) ppq = *hostPpq;
             }
+
+        if (wasPlaying && ! playing) synth.transportStopped();
+        wasPlaying = playing;
 
         const double ppqPerSample = bpm / 60.0 / getSampleRate();
         auto* left = buffer.getWritePointer (0);
@@ -229,6 +237,11 @@ public:
                 e->setAttribute ("rate", sample->rate);
                 e->setAttribute ("data", juce::MemoryBlock (pcm.data(), pcm.size() * sizeof (int16_t)).toBase64Encoding());
             }
+        {
+            juce::StringArray order;
+            for (int k : b->rack) order.add (juce::String (k));
+            root->createNewChildElement ("RACK")->setAttribute ("order", order.joinIntoString (" "));
+        }
         for (const auto& m : b->mods)
         {
             auto* e = root->createNewChildElement ("MOD");
@@ -306,6 +319,13 @@ public:
                     next->samples[(size_t) slot] = sample;
                 }
             }
+            else if (e->hasTagName ("RACK"))
+            {
+                juce::StringArray order;
+                order.addTokens (e->getStringAttribute ("order"), " ", "");
+                for (const auto& k : order)
+                    if (juce::isPositiveAndBelow (k.getIntValue(), (int) gremlin::numKinds)) next->rack.push_back (k.getIntValue());
+            }
             else if (e->hasTagName ("MOD"))
             {
                 const int source = e->getIntAttribute ("source");
@@ -315,6 +335,7 @@ public:
             }
         }
         convertOldChaos (xml, v, *next);
+        next->rack = shownRack (v, *next);
         apply (v, std::move (next));
         return true;
     }
@@ -355,10 +376,25 @@ public:
             params[(size_t) i]->setValueNotifyingHost (params[(size_t) i]->convertTo0to1 (v[i]));
     }
 
+    // The effects to list: the chosen ones, plus any that are switched on.
+    static std::vector<int> shownRack (const gremlin::ParamValues& v, const gremlin::Bank& bank)
+    {
+        auto list = bank.rack;
+        for (int k : gremlin::effectOrder ({}))
+            if (v[gremlin::fxStart + gremlin::fxInfo()[(size_t) k].on] > 0.5f && std::find (list.begin(), list.end(), k) == list.end())
+                list.push_back (k);
+        return list;
+    }
+
     void loadFactory (int which)
     {
         auto patch = gremlin::factoryPatch (which);
+        const auto& info = gremlin::factoryInfo (which);
         presetName = gremlin::factoryNames()[(size_t) which];
+        category = info.category;
+        description = info.description;
+        author = "Gremlux";
+        patch.bank.rack = shownRack (patch.values, patch.bank);
         apply (patch.values, std::make_shared<gremlin::Bank> (patch.bank));
     }
 
@@ -448,8 +484,10 @@ public:
     }
     static void writeSettings (const juce::XmlElement& xml) { settingsFile().getParentDirectory().createDirectory(); xml.writeTo (settingsFile()); }
 
-    static int defaultWidth() { return juce::jlimit (520, 1560, readSettings()->getIntAttribute ("width", 1040)); }
+    static int defaultWidth() { return juce::jlimit (640, 1920, readSettings()->getIntAttribute ("width", 1040)); }
     static void setDefaultWidth (int w) { auto s = readSettings(); s->setAttribute ("width", w); writeSettings (*s); }
+    static juce::String userName() { return readSettings()->getStringAttribute ("author"); }
+    static void setUserName (const juce::String& n) { auto s = readSettings(); s->setAttribute ("author", n); writeSettings (*s); }
     static juce::StringArray favourites() { return juce::StringArray::fromTokens (readSettings()->getStringAttribute ("favourites"), "|", ""); }
     static void toggleFavourite (const juce::String& name)
     {
@@ -467,13 +505,28 @@ public:
         return f;
     }
 
-    bool savePreset (const juce::File& file) { presetName = file.getFileNameWithoutExtension(); return toXml()->writeTo (file); }
+    bool savePreset (const juce::File& file)
+    {
+        presetName = file.getFileNameWithoutExtension();
+        auto xml = toXml();
+        xml->setAttribute ("author", author);
+        xml->setAttribute ("category", category);
+        xml->setAttribute ("description", description);
+        return xml->writeTo (file);
+    }
+    void readInfo (const juce::XmlElement& xml)
+    {
+        author = xml.getStringAttribute ("author");
+        category = xml.getStringAttribute ("category", "Synth");
+        description = xml.getStringAttribute ("description");
+    }
 
     bool loadPreset (const juce::File& file)
     {
         auto xml = juce::parseXML (file);
         if (xml == nullptr || ! fromXml (*xml)) return false;
         presetName = file.getFileNameWithoutExtension();
+        readInfo (*xml);
         return true;
     }
 
@@ -507,6 +560,9 @@ public:
     {
         auto xml = toXml();
         xml->setAttribute ("preset", presetName);
+        xml->setAttribute ("author", author);
+        xml->setAttribute ("category", category);
+        xml->setAttribute ("description", description);
         xml->setAttribute ("width", editorWidth.load());
         copyXmlToBinary (*xml, data);
     }
@@ -516,6 +572,7 @@ public:
             if (fromXml (*xml))
             {
                 presetName = xml->getStringAttribute ("preset", "Init");
+                readInfo (*xml);
                 editorWidth = xml->getIntAttribute ("width", editorWidth.load());
             }
     }
@@ -543,6 +600,7 @@ public:
             }
             nudge (sFm, 0.25f); nudge (sRatio, 0.2f);
         }
+        if ((groups & 2) && (getParam (base + sF2A) + getParam (base + sF2B) + getParam (base + sF2N)) > 0.5f) { nudge (sF2Cutoff, 0.25f); nudge (sF2Reso, 0.3f); }
         if (groups & 2) { nudge (sCutoff, 0.25f); nudge (sReso, 0.3f); nudge (sDrive, 0.2f); }
         if (groups & 4) { nudge (sDecay, 0.2f); nudge (sPitchEnv, 0.15f); if (sound == 0) { nudge (sAttack, 0.1f); nudge (sRelease, 0.2f); } }
     }
@@ -573,7 +631,7 @@ public:
     APVTS state;
     std::array<juce::RangedAudioParameter*, gremlin::numParams> params {};
     juce::MidiKeyboardState keyboard;
-    juce::String presetName { "Init" };
+    juce::String presetName { "Init" }, author { "Gremlux" }, category { "Synth" }, description;
     std::atomic<int> editorWidth { 0 };       // 0 until the window has been sized
     std::atomic<int> selectedPad { 0 }, scopeWrite { 0 }, bankVersion { 0 };
     std::array<std::atomic<float>, 1024> scope {};
@@ -588,6 +646,7 @@ private:
     std::shared_ptr<const gremlin::Bank> currentBank, audioBank;
     std::vector<std::shared_ptr<const gremlin::Bank>> retired;
     double freePpq = 0.0;
+    bool wasPlaying = false;
     std::vector<Snapshot> history;
     size_t historyAt = 0;
     std::array<Snapshot, 2> ab;
