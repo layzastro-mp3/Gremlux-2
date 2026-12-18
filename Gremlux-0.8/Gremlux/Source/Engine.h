@@ -205,7 +205,7 @@ inline Points lfoPreset (int kind)
         for (int i = 0; i <= steps; ++i) { const float t = (float) i / (float) steps; p.push_back ({ t, std::clamp (fn (t), 0.0f, 1.0f), 0 }); }
         return p;
     };
-    constexpr float tau = 2.0f * (float) pi;
+    static constexpr float tau = 2.0f * (float) pi;
     switch (kind)
     {
         case 0:  return sampled ([] (float t) { return 0.5f + 0.5f * std::sin (2.0f * (float) pi * t); }, 16);
